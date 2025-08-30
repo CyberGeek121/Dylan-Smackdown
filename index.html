@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>Dylan Smackdown 🎉</title>
+<style>
+  :root{
+    --bg1:#0a0f2b;
+    --bg2:#07111a;
+    --neon1:#25f0ff;
+    --neon2:#ff3cf7;
+    --neon3:#ffdd2d;
+    --good:#4dff87;
+    --bad:#ff5858;
+    --evil:#ff2b2b;
+    --dark:#6d71ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;padding:0;background: radial-gradient(1200px 650px at 50% 0%, #131a4b 0%, var(--bg1) 30%, var(--bg2) 100%); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans"; color:#e8f2ff; overflow:hidden;}
+  #app{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:1.2rem; padding:1rem; position:relative;}
+  
+  /* HUD */
+  #hud{width:min(1000px, 96vw); display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.6rem 1rem 1.2rem; border-radius:14px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow:0 0 30px rgba(37,240,255,.25) inset, 0 0 22px rgba(255,60,247,.18); border:1px solid rgba(255,255,255,.12); position:relative;}
+  .hud-group{display:flex; gap:.75rem; flex-wrap:wrap; align-items:center}
+  .counter{min-width:120px; padding:.35rem .8rem; border-radius:10px; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.12); box-shadow:0 0 20px rgba(0,0,0,.15) inset;}
+  .label{display:block; font-size:.75rem; letter-spacing:.12em; opacity:.8}
+  .value{font-size:1.35rem; font-weight:800; text-shadow:0 0 10px rgba(37,240,255,.55)}
+  #timer.value{color:var(--neon3); text-shadow:0 0 10px rgba(255,221,45,.65)}
+  #score.value{color:var(--neon1)}
+  #smacks.value{color:#fff}
+  .hud-buttons{display:flex; gap:.5rem; align-items:center}
+  .btnMini{cursor:pointer; border:none; padding:.45rem .7rem; border-radius:10px; font-weight:800; background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.12) inset, 0 6px 18px rgba(0,0,0,.25); transition:transform .1s ease, box-shadow .2s ease;}
+  .btnMini:hover{transform:translateY(-1px)}
+  #muteBtn.muted{opacity:.75; text-decoration:line-through}
+  #helpBtn{background:linear-gradient(180deg, rgba(37,240,255,.22), rgba(37,240,255,.06)); color:#0b1522}
+  
+  /* Time bar */
+  #timeBar{position:absolute; left:12px; right:12px; bottom:-12px; height:10px; border-radius:8px; background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.14); overflow:hidden; box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  #timeBar .fill{height:100%; width:100%; background:linear-gradient(90deg, #3cffc0, #ffe36b, #ff6b6b); box-shadow:inset 0 0 14px rgba(0,0,0,.35), 0 0 10px rgba(37,240,255,.25); transition:width .1s linear;}
+  
+  /* Grid */
+  #boardWrap{width:min(96vw, 1000px); display:flex; justify-content:center; align-items:center; flex:1}
+  #grid{width:min(94vmin, 880px); aspect-ratio:1/1; display:grid; grid-template-columns:repeat(3, 1fr); grid-gap:min(2.8vmin, 22px); padding:min(2vmin, 16px); border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); box-shadow:0 0 30px rgba(255,60,247,.16) inset, 0 0 22px rgba(37,240,255,.18); border:1px solid rgba(255,255,255,.08); position:relative;}
+  .hole{position:relative; border-radius:18px; background:radial-gradient(60% 60% at 50% 55%, #1a233b 0%, #0f152a 60%, #0a0f1a 100%); box-shadow: 0 20px 40px rgba(0,0,0,.45) inset, 0 6px 16px rgba(0,0,0,.2); overflow:hidden; user-select:none; touch-action:manipulation;}
+  .hole .rim{position:absolute; inset:-2px; border-radius:18px; pointer-events:none; box-shadow:0 0 22px rgba(37,240,255,.14) inset, 0 0 22px rgba(255,60,247,.12) inset;}
+  .pit{position:absolute; left:50%; bottom:-5%; transform:translateX(-50%); width:70%; height:26%; border-radius:50%; background: radial-gradient(60% 60% at 50% 35%, rgba(0,0,0,.3), rgba(0,0,0,.8) 65%, rgba(0,0,0,1)); filter:blur(2px); pointer-events:none;}
+  /* aura/backplate to make transparent assets obvious */
+  .aura{position:absolute; left:50%; bottom:6%; transform:translateX(-50%) scale(.95); width:86%; height:62%; border-radius:16px; filter:blur(10px) saturate(140%); opacity:0; pointer-events:none;}
+  .aura.show{opacity:.95; animation:popIn .18s ease-out forwards;}
+  .aura.neutral{background:radial-gradient(60% 60% at 50% 50%, rgba(37,240,255,.18), rgba(255,60,247,.10) 55%, rgba(0,0,0,0) 75%)}
+  .aura.cool{background:radial-gradient(60% 60% at 50% 50%, rgba(77,252,255,.35), rgba(37,240,255,.18) 60%, rgba(0,0,0,0) 75%)}
+  .aura.angry{background:radial-gradient(60% 60% at 50% 50%, rgba(255,187,66,.28), rgba(255,102,0,.16) 55%, rgba(0,0,0,0) 75%)}
+  .aura.evil{background:radial-gradient(60% 60% at 50% 50%, rgba(255,43,43,.55), rgba(255,0,0,.22) 60%, rgba(0,0,0,0) 75%)}
+  .aura.dark{background:radial-gradient(60% 60% at 50% 50%, rgba(109,113,255,.5), rgba(80,60,200,.25) 60%, rgba(0,0,0,0) 75%)}
+  .badge{position:absolute; top:6px; left:6px; padding:.15rem .45rem; border-radius:999px; font-size:.75rem; font-weight:900; letter-spacing:.06em; color:#08121f; background:linear-gradient(90deg, #fff, #ddd); box-shadow:0 0 0 2px rgba(255,255,255,.25) inset, 0 6px 18px rgba(0,0,0,.25); opacity:0; transform:translateY(-4px) scale(.95); pointer-events:none;}
+  .badge.show{opacity:1; transform:none; transition:.15s ease}
+  .badge.evil{background:linear-gradient(90deg, #ff9aa5, #ff2b2b); color:#1a0303; text-shadow:0 0 8px rgba(255,255,255,.35)}
+  .badge.dark{background:linear-gradient(90deg, #b6b8ff, #6d71ff); color:#0a0830; text-shadow:0 0 8px rgba(255,255,255,.35)}
+  .dylan{position:absolute; left:50%; bottom:-5%; transform:translate(-50%, 100%) scale(.95); width:86%; height:auto; border-radius:14px; box-shadow:0 12px 28px rgba(0,0,0,.45); opacity:0; pointer-events:none; transition:filter .08s ease;}
+  .dylan.show{opacity:1; pointer-events:auto; animation:popIn .18s ease-out forwards;}
+  .dylan.hit{animation:hitShake .18s ease-in both;}
+  .dylan.dark{filter: invert(1) saturate(150%) contrast(130%) hue-rotate(180deg) brightness(1.15) drop-shadow(0 0 16px rgba(109,113,255,.8)) drop-shadow(0 0 28px rgba(109,113,255,.6));}
+  .dylan.evil{filter: drop-shadow(0 0 16px rgba(255,43,43,.9)) drop-shadow(0 0 28px rgba(255,43,43,.6));}
+  .hole.glow{box-shadow: 0 0 0 2px rgba(37,240,255,.28) inset, 0 0 30px rgba(37,240,255,.22), 0 0 14px rgba(255,60,247,.18);}
+  .hole.evil{box-shadow: 0 0 0 2px rgba(255,43,43,.4) inset, 0 0 36px rgba(255,43,43,.35), 0 0 16px rgba(255,43,43,.18);}
+  @keyframes popIn{
+    0%{transform:translate(-50%, 100%) scale(.9)}
+    70%{transform:translate(-50%, 0%) scale(1.02)}
+    100%{transform:translate(-50%, 0%) scale(1)}
+  }
+  @keyframes popOut{
+    to{transform:translate(-50%, 120%) scale(.95); opacity:0}
+  }
+  @keyframes hitShake{
+    0%{transform:translate(-50%, 0%) scale(1); filter:brightness(1.1)}
+    50%{transform:translate(-50%, 2%) rotate(-2deg) scale(0.98)}
+    100%{transform:translate(-50%, 10%) rotate(2deg) scale(0.96)}
+  }
+
+  /* Floating points */
+  .float{position:absolute; left:50%; bottom:45%; transform:translateX(-50%); font-weight:900; font-size:1.2rem; pointer-events:none; opacity:0; text-shadow:0 0 12px rgba(255,255,255,.3);}
+  .float.show{animation:floatUp .8s ease-out forwards;}
+  @keyframes floatUp{
+    0%{transform:translate(-50%, 10%); opacity:0}
+    20%{opacity:1}
+    100%{transform:translate(-50%, -100%); opacity:0}
+  }
+
+  /* Particles */
+  .particles{position:absolute; inset:0; pointer-events:none; overflow:visible}
+  .p{position:absolute; width:8px; height:8px; border-radius:50%; opacity:0; filter:blur(.2px)}
+  .p.spark{background: radial-gradient(circle, #fff, #ffe16b 60%, transparent 80%); box-shadow:0 0 12px #ffe16b}
+  .p.confetti{width:6px;height:10px;border-radius:2px;background:linear-gradient(180deg, #fff, #4dfcff)}
+  .p.red{background: radial-gradient(circle, #fff, var(--evil) 60%, transparent 80%); box-shadow:0 0 12px var(--evil)}
+  .p.smoke{width:14px;height:14px;border-radius:50%; background: radial-gradient(circle, rgba(200,200,255,.65), rgba(80,80,120,.0) 70%); filter:blur(1px)}
+  .p.darkSmoke{width:18px;height:18px;border-radius:50%; background: radial-gradient(circle, rgba(120,120,255,.65), rgba(10,10,40,.0) 70%); filter:blur(2px)}
+  .p.burst{animation:burst .55s ease-out forwards}
+  @keyframes burst{
+    0%{opacity:0; transform:translate(var(--x0), var(--y0)) scale(.8)}
+    15%{opacity:1}
+    100%{opacity:0; transform:translate(var(--x), var(--y)) scale(.2)}
+  }
+  .p.rise{animation:rise .8s ease-out forwards}
+  @keyframes rise{
+    0%{opacity:0; transform:translate(var(--x0), var(--y0)) scale(.6)}
+    20%{opacity:.8}
+    100%{opacity:0; transform:translate(var(--x), var(--y)) scale(1.2)}
+  }
+
+  /* Overlays */
+  .overlay{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2rem; background: radial-gradient(1000px 400px at 50% 30%, rgba(68,0,255,.15), rgba(0,0,0,.65)); backdrop-filter: blur(3px); z-index:5; opacity:0; pointer-events:none; transition:opacity .35s ease;}
+  .overlay.show{opacity:1; pointer-events:auto}
+  .title{font-size: clamp(2.1rem, 7vw, 4.2rem); text-align:center; margin:0; line-height:1.05; font-weight:1000; letter-spacing:.02em}
+  .neon{color:#fff; text-shadow: 0 0 16px rgba(37,240,255,.7), 0 0 32px rgba(255,60,247,.4), 0 0 64px rgba(37,240,255,.3)}
+  .title .pop{display:inline-block; animation: glow 1.8s ease-in-out infinite alternate}
+  @keyframes glow{ from{ text-shadow:0 0 10px rgba(37,240,255,.5), 0 0 24px rgba(255,60,247,.35)} to{ text-shadow:0 0 26px rgba(37,240,255,.9), 0 0 60px rgba(255,60,247,.6)} }
+  .subtitle{opacity:.9; text-align:center; max-width:750px}
+  .btn{cursor:pointer; border:none; padding:.9rem 1.4rem; font-size:1.2rem; font-weight:900; letter-spacing:.05em; color:#0a0e1a; background: linear-gradient(90deg, var(--neon3), #ffa86b); border-radius:14px; box-shadow:0 8px 26px rgba(255,221,45,.35), 0 0 0 3px rgba(255,221,45,.3) inset; transition: transform .1s ease, box-shadow .2s ease; }
+  .btn:hover{transform:translateY(-1px)}
+  .btn.pulse{animation:pulse 1.4s ease-in-out infinite}
+  .btn.alt{background: linear-gradient(90deg, var(--neon1), var(--neon2)); color:#06101a; box-shadow:0 8px 26px rgba(37,240,255,.25), 0 0 0 3px rgba(37,240,255,.28) inset;}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 26px rgba(255,221,45,.35), 0 0 0 3px rgba(255,221,45,.3) inset}50%{box-shadow:0 8px 40px rgba(255,221,45,.6), 0 0 0 6px rgba(255,221,45,.42) inset}}
+
+  .end-card{padding:1rem 1.2rem; background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.12); border-radius:16px; text-align:center; min-width:min(92vw, 620px)}
+  .end-title{font-weight:1000; font-size: clamp(1.6rem, 5vw, 2.6rem); margin:.2rem 0 1rem}
+  .end-msg{font-size:1.1rem; opacity:.95; margin-top:.5rem}
+  .stats{display:flex; justify-content:center; gap:1rem; flex-wrap:wrap; margin:.4rem 0}
+  .stat{min-width:140px; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:.6rem .8rem}
+  .stat .v{font-size:1.4rem; font-weight:900;}
+  .evil-title{color:var(--evil); text-shadow:0 0 16px rgba(255,43,43,.8)}
+  .hint{opacity:.85; font-size:.95rem; max-width:780px; text-align:center}
+
+  /* Help window */
+  #helpScreen .sheet{max-width:min(96vw, 880px); background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border:1px solid rgba(255,255,255,.18); border-radius:16px; padding:1rem}
+  .help-head{display:flex; gap:.6rem; align-items:center; justify-content:space-between; margin-bottom:.4rem}
+  .help-title{font-weight:1000; font-size:1.6rem}
+  .help-close{cursor:pointer; border:none; padding:.3rem .7rem; border-radius:10px; font-weight:800; background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); color:#0a0f1a}
+  .cards{display:grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap:.8rem; margin:.7rem 0}
+  .card{display:flex; gap:.7rem; align-items:center; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.15); border-radius:12px; padding:.6rem .7rem}
+  .card img{width:72px; height:72px; object-fit:cover; border-radius:10px; box-shadow:0 8px 18px rgba(0,0,0,.35)}
+  .card .meta{flex:1}
+  .tag{display:inline-block; font-size:.75rem; padding:.1rem .45rem; border-radius:999px; font-weight:900; letter-spacing:.05em; margin-right:.3rem}
+  .tag.good{background:#0aff9d22; color:#7bffc8; border:1px solid #0aff9d55}
+  .tag.bad{background:#ff3b3b22; color:#ff9c9c; border:1px solid #ff3b3b55}
+  .story{margin-top:.6rem; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:.7rem}
+  .story .title{font-size:1.1rem; margin:0 0 .4rem; text-align:left}
+
+  /* Dark flip vignette */
+  #darkFX{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .15s ease; background:
+     repeating-linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.05) 1px, transparent 1px, transparent 3px),
+     radial-gradient(800px 400px at 50% 30%, rgba(110,0,255,.18), rgba(0,0,0,.0)); mix-blend-mode:screen; z-index:2;}
+  #darkFX.show{opacity:.7; animation:glitch 0.45s steps(4, end) 0s 1}
+  @keyframes glitch{
+    0%{transform:translate(0,0)}
+    30%{transform:translate(1px,-1px)}
+    60%{transform:translate(-1px,1px)}
+    100%{transform:translate(0,0)}
+  }
+
+  /* Responsive tweaks */
+  @media (max-width:700px){
+    .counter{min-width:100px}
+    .value{font-size:1.15rem}
+    .btn{font-size:1rem}
+    .subtitle{font-size:.95rem}
+    .cards{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Start Screen -->
+  <div id="startScreen" class="overlay show">
+    <h1 class="title neon">
+      <span class="pop">Dylan</span> <span class="pop">Smackdown</span> 🎉
+    </h1>
+    <p class="subtitle">A neon-drenched 3×3 Whack-a-Mole parody. Bonk Normal Dylan, brave Angry Dylan, flex on Cool Dylan, and beware Sinister Evil Dylan. Don’t let your score go below zero or he’ll roast you instantly.</p>
+    <button id="startBtn" class="btn pulse">Start Smacking</button>
+    <div class="hint">Scoring: Normal +1, Angry +2, Cool +3, Evil –2. After smacking Evil Dylan there’s a chance of a Dark Flip where points invert. 😈</div>
+    <button id="openHelpFromStart" class="btn alt">How to Play / Meet the Dylans</button>
+  </div>
+
+  <!-- Dark round HUD FX -->
+  <div id="darkFX"></div>
+
+  <!-- HUD -->
+  <div id="hud" aria-live="polite">
+    <div class="hud-group">
+      <div class="counter">
+        <span class="label">Time</span>
+        <span id="timer" class="value">30.0</span>
+      </div>
+      <div class="counter">
+        <span class="label">Score</span>
+        <span id="score" class="value">0</span>
+      </div>
+      <div class="counter">
+        <span class="label">Smacked</span>
+        <span id="smacks" class="value">0</span>
+      </div>
+    </div>
+    <div class="hud-buttons">
+      <button id="helpBtn" class="btnMini">❔ Help</button>
+      <button id="muteBtn" class="btnMini" title="Mute / Unmute">🔊 Audio</button>
+    </div>
+    <div id="timeBar"><div id="timeFill" class="fill"></div></div>
+  </div>
+
+  <!-- Board -->
+  <div id="boardWrap">
+    <div id="grid" aria-label="Dylan grid">
+      <!-- 9 holes -->
+      <div class="hole" data-index="0"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="1"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="2"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="3"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="4"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="5"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="6"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="7"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+      <div class="hole" data-index="8"><div class="rim"></div><div class="pit"></div><div class="aura"></div><div class="badge"></div><img class="dylan" alt="Dylan" draggable="false"><div class="particles"></div></div>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="endScreen" class="overlay">
+    <div class="end-card">
+      <div class="end-title neon">Game Over</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Final Score</div>
+          <div id="finalScore" class="v">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Dylans Smacked</div>
+          <div id="finalSmacks" class="v">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Time Survived</div>
+          <div id="finalTime" class="v">30s</div>
+        </div>
+      </div>
+      <div id="endMsg" class="end-msg">Nice bonking!</div>
+      <div style="margin-top:1rem; display:flex; gap:.6rem; justify-content:center;">
+        <button id="restartBtn" class="btn alt">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owned by Evil Screen -->
+  <div id="ownedScreen" class="overlay">
+    <div class="end-card">
+      <div class="end-title evil-title">You got owned by Evil Dylan 😈</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Score When Owned</div>
+          <div id="ownedScore" class="v">-1</div>
+        </div>
+        <div class="stat">
+          <div class="label">Smacks</div>
+          <div id="ownedSmacks" class="v">0</div>
+        </div>
+      </div>
+      <div class="end-msg">Red Dylan laughs last. Train those reflexes and try again!</div>
+      <div style="margin-top:1rem;">
+        <button id="ownedRestartBtn" class="btn alt">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / Characters Screen -->
+  <div id="helpScreen" class="overlay">
+    <div class="sheet">
+      <div class="help-head">
+        <div class="help-title neon">How to Play</div>
+        <button id="helpClose" class="help-close">Close</button>
+      </div>
+      <div class="hint">Tap/click Dylans as they pop up. Multiple can appear at once. Don’t let your score dip below zero — Evil Dylan will end your run immediately.</div>
+      <div class="cards">
+        <div class="card">
+          <img src="assets/normal_idle.png" alt="Normal Dylan">
+          <div class="meta">
+            <div><strong>Normal Dylan</strong> <span class="tag good">+1</span></div>
+            <div>Just vibing. Bread-and-butter points.</div>
+          </div>
+        </div>
+        <div class="card">
+          <img src="assets/angry_idle.png" alt="Angry Dylan">
+          <div class="meta">
+            <div><strong>Angry Dylan</strong> <span class="tag good">+2</span></div>
+            <div>Yells a lot. Worth more but pops faster.</div>
+          </div>
+        </div>
+        <div class="card">
+          <img src="assets/cool_idle.png" alt="Cool Dylan">
+          <div class="meta">
+            <div><strong>Cool Dylan</strong> <span class="tag good">+3</span></div>
+            <div>Too cool for school. Rare — spawn throttled if you keep finding him.</div>
+          </div>
+        </div>
+        <div class="card">
+          <img src="assets/evil_idle.png" alt="Evil Dylan">
+          <div class="meta">
+            <div><strong>Sinister Evil Dylan</strong> <span class="tag bad">–2</span></div>
+            <div>Red menace. Laughs when hit. If your score < 0 after a hit, instant humiliation screen.</div>
+          </div>
+        </div>
+        <div class="card">
+          <img src="assets/evil_idle.png" style="filter: invert(1) saturate(150%) contrast(130%) hue-rotate(180deg) brightness(1.15);" alt="Dark Flip">
+          <div class="meta">
+            <div><strong>Dark Flip</strong> <span class="tag bad">points invert</span></div>
+            <div>Triggered sometimes after hitting Evil Dylan. For one short window: Normal –1, Angry –2, Cool –3, Evil +2.</div>
+          </div>
+        </div>
+      </div>
+      <div class="story">
+        <p class="title neon" style="font-size:1.2rem">Goofy Lore Drop</p>
+        <p id="storyText">Loading Dylan drama…</p>
+      </div>
+      <div class="hint">Pro tip: the time bar below the HUD depletes to zero. Last 10 seconds are spicy: faster spawns, more Evil energy, and shorter popups.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* Dylan Smackdown - Single file, inline JS + CSS
+   Assets expected in ./assets/ as pngs:
+   - normal_idle.png, normal_hit.png
+   - cool_idle.png,   cool_hit.png
+   - angry_idle.png,  angry_hit.png
+   - evil_idle.png,   evil_laugh.png
+*/
+
+/* ------------------------------
+   Game Data
+------------------------------ */
+const VARIANTS = [
+  { key:'normal', name:'Normal Dylan', idle:'assets/normal_idle.png', hit:'assets/normal_hit.png', points: 1, weight: 6, particle:'spark', sound:'bonk', color:'#fff' },
+  { key:'angry',  name:'Angry Dylan',  idle:'assets/angry_idle.png',  hit:'assets/angry_hit.png',  points: 2, weight: 4, particle:'spark', sound:'smash', color:'#ffd66b' },
+  { key:'cool',   name:'Cool Dylan',   idle:'assets/cool_idle.png',   hit:'assets/cool_hit.png',   points: 3, weight: 1.8, particle:'confetti', sound:'bling', color:'#4dfcff' },
+  { key:'evil',   name:'Evil Dylan',   idle:'assets/evil_idle.png',   hit:'assets/evil_laugh.png', points:-2, weight: 2.6, particle:'red',   sound:'laugh', color:'#ff2b2b' },
+];
+// Dark flip mapping (inverted values)
+const DARK_POINTS = { normal:-1, angry:-2, cool:-3, evil:+2 };
+
+// Constants
+const GAME_SECONDS = 30;
+const MAX_SIMULTANEOUS = 3;
+const DARK_ROUND_CHANCE = 0.35; // more frequent, easier to lose points
+const DARK_ROUND_MS = 1400; // lasts ~one spawn cycle
+
+/* ------------------------------
+   State
+------------------------------ */
+const holes = Array.from(document.querySelectorAll('.hole'));
+const ui = {
+  start: document.getElementById('startScreen'),
+  end: document.getElementById('endScreen'),
+  owned: document.getElementById('ownedScreen'),
+  help: document.getElementById('helpScreen'),
+  darkFX: document.getElementById('darkFX'),
+  timer: document.getElementById('timer'),
+  score: document.getElementById('score'),
+  smacks: document.getElementById('smacks'),
+  timeFill: document.getElementById('timeFill'),
+  finalScore: document.getElementById('finalScore'),
+  finalSmacks: document.getElementById('finalSmacks'),
+  finalTime: document.getElementById('finalTime'),
+  endMsg: document.getElementById('endMsg'),
+  ownedScore: document.getElementById('ownedScore'),
+  ownedSmacks: document.getElementById('ownedSmacks'),
+  muteBtn: document.getElementById('muteBtn'),
+  helpBtn: document.getElementById('helpBtn'),
+  helpClose: document.getElementById('helpClose'),
+  openHelpFromStart: document.getElementById('openHelpFromStart'),
+  storyText: document.getElementById('storyText'),
+};
+const buttons = {
+  start: document.getElementById('startBtn'),
+  restart: document.getElementById('restartBtn'),
+  ownedRestart: document.getElementById('ownedRestartBtn')
+};
+
+let state = {
+  running:false,
+  score:0,
+  smacks:0,
+  timeLeft:GAME_SECONDS,
+  active: new Map(), // holeIndex -> spawn obj
+  spawnTimeout: null,
+  tickInterval: null,
+  darkMode:false, // Dark Flip flag
+  darkTimer:null,
+  owned:false
+};
+
+/* dynamic throttling so high-reward assets spawn less when they’ve just appeared */
+const THROTTLE = { normal:0, angry:0, cool:0, evil:0 };
+
+function randomStory(){
+  const bits = [
+    "Legend says Evil Dylan once swapped everyone’s coffee for decaf and laughed for three fiscal quarters.",
+    "Cool Dylan arrived with a mixtape so fire it triggered the sprinkler system.",
+    "Angry Dylan tried yoga. The yoga mat tapped out.",
+    "Normal Dylan just wants snacks and peace. Honestly relatable.",
+    "In the Dark Flip realm, left is right, up is down, and Evil Dylan runs customer support.",
+    "Evil Dylan’s laugh is legally classified as a subwoofer test."
+  ];
+  const twist = [
+    "When the Dark Flip hits, every bonus becomes pain — except Evil, who suddenly tips you.",
+    "If your score dips below zero, Evil Dylan phones your mom to brag. Don’t let that happen.",
+    "Cool points are rarer the more you farm them. The algorithm knows. It always knows."
+  ];
+  return "Tonight in the Neon Arcade: " + bits[Math.floor(Math.random()*bits.length)] + " " + twist[Math.floor(Math.random()*twist.length)];
+}
+
+/* ------------------------------
+   Utilities
+------------------------------ */
+const clamp = (n, mi, ma)=>Math.max(mi, Math.min(ma, n));
+const rand = (a,b)=>Math.random()*(b-a)+a;
+const choice = (arr)=>arr[Math.floor(Math.random()*arr.length)];
+function decayThrottle(){
+  for (const k in THROTTLE){ THROTTLE[k] *= 0.88; if (Math.abs(THROTTLE[k])<0.01) THROTTLE[k]=0; }
+}
+function effectiveWeight(v){
+  let w = v.weight;
+  // apply throttle (reduces probability after recent spawns of high reward variants)
+  const th = clamp(THROTTLE[v.key] || 0, 0, 8);
+  w = w / (1 + th);
+  // endgame spice: more evil, fewer freebies
+  if (state.timeLeft < 10){
+    if (v.key==='evil') w *= 1.4;
+    if (v.key==='cool') w *= 0.8;
+  }
+  // doing well? evil hunts you
+  if (state.score >= 30){
+    if (v.key==='evil') w *= 1.2; else w *= 0.93;
+  }
+  if (state.score >= 60){
+    if (v.key==='evil') w *= 1.35; else w *= 0.9;
+  }
+  return w;
+}
+function weightedPick(){
+  decayThrottle();
+  const weights = VARIANTS.map(v => Math.max(0.05, effectiveWeight(v)));
+  const total = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for (let i=0;i<VARIANTS.length;i++){
+    r -= weights[i];
+    if (r<=0) return VARIANTS[i];
+  }
+  return VARIANTS[0];
+}
+function lifetimeByDifficulty(){
+  const t = state.timeLeft;
+  let min=700, max=1100;
+  if (t<10){ min=500; max=800; }
+  if (t<5){ min=450; max=700; }
+  return Math.floor(rand(min,max));
+}
+function spawnIntervalByDifficulty(){
+  const t = state.timeLeft;
+  if (t<7) return 250 + Math.random()*120;   // fast near the end
+  if (t<15) return 320 + Math.random()*140;  // mid
+  return 420 + Math.random()*160;            // early
+}
+function updateHUD(){
+  ui.score.textContent = state.score;
+  ui.smacks.textContent = state.smacks;
+  ui.timer.textContent = state.timeLeft.toFixed(1);
+  const ratio = clamp(state.timeLeft / GAME_SECONDS, 0, 1);
+  ui.timeFill.style.width = (ratio*100)+'%';
+}
+function clearAllSpawns(){
+  for (const [idx, sp] of state.active.entries()){
+    despawn(idx, false);
+  }
+  state.active.clear();
+}
+
+/* ------------------------------
+   Audio (Procedural SFX + simple loop)
+------------------------------ */
+const AudioKit = (() => {
+  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  let musicOn = false, masterGain = ctx.createGain();
+  masterGain.gain.value = 0.8;
+  masterGain.connect(ctx.destination);
+
+  // Utility: blip
+  function tone(freq=440, dur=0.08, type='square', vol=0.3, start=ctx.currentTime){
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, start+dur);
+    o.connect(g).connect(masterGain);
+    o.start(start);
+    o.stop(start+dur+0.01);
+  }
+  // Utility: noise burst
+  function noise(dur=0.12, vol=0.25, lp=1200, start=ctx.currentTime){
+    const buf = ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i] = (Math.random()*2-1)*0.7;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(0.0001, start+dur);
+    const filter = ctx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.value = lp;
+    src.connect(filter).connect(g).connect(masterGain);
+    src.start(start); src.stop(start+dur);
+  }
+  function click(){ tone(220, .05, 'square', .15); }
+  function bonk(){ noise(0.07, .25, 1200); tone(120, .06, 'sine', .25); tone(80, .05, 'sine', .18, ctx.currentTime+0.03); }
+  function bling(){ tone(660, .06, 'triangle', .18); tone(880, .06, 'triangle', .14, ctx.currentTime+0.05); }
+  function smash(){ noise(0.12, .35, 1000); tone(180, .08, 'sawtooth', .25); }
+  function laugh(){ const t = ctx.currentTime; tone(440, .12, 'square', .18, t); tone(330, .12, 'square', .18, t+0.12); tone(220, .16, 'square', .2, t+0.24); noise(0.18, .15, 1500, t+0.05); }
+  function glitch(){ const t = ctx.currentTime; noise(0.1, .25, 2000, t); tone(300 + Math.random()*200, .05, 'sawtooth', .15, t+0.02); tone(100 + Math.random()*120, .05, 'square', .12, t+0.05); }
+
+  // Simple background music loop (8-step chiptune)
+  let musicTimer = null;
+  function startMusic(){
+    if (musicOn) return; musicOn = true;
+    const tempo = 120; const step = 60/tempo/2; const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+    let stepIdx = 0;
+    function scheduleBar(){
+      const startT = ctx.currentTime + 0.05;
+      for(let i=0;i<16;i++){
+        const n = (stepIdx+i)%8;
+        const isKick = (i%4===0), isLead = (i%2===0);
+        if (isKick){
+          const kosc = ctx.createOscillator(); const kg = ctx.createGain();
+          kosc.type='sine'; kosc.frequency.setValueAtTime(120, startT + i*step);
+          kosc.frequency.exponentialRampToValueAtTime(60, startT + i*step + 0.12);
+          kg.gain.setValueAtTime(0.18, startT + i*step); kg.gain.exponentialRampToValueAtTime(0.0001, startT + i*step + 0.12);
+          kosc.connect(kg).connect(masterGain); kosc.start(startT + i*step); kosc.stop(startT + i*step + 0.13);
+        }
+        if (isLead){
+          const f = scale[n] * (i%8===0 ? 1 : (i%8===2 ? 1.25 : 1));
+          tone(f, .12, 'triangle', .08, startT + i*step);
+        }
+      }
+      stepIdx = (stepIdx + 16)%8;
+      musicTimer = setTimeout(scheduleBar, step*16*1000);
+    }
+    scheduleBar();
+  }
+  function stopMusic(){ musicOn = false; if (musicTimer){ clearTimeout(musicTimer); musicTimer = null; } }
+  function setMuted(m){ masterGain.gain.value = m ? 0 : 0.8; }
+  async function resume() { if (ctx.state === 'suspended') { await ctx.resume(); } }
+  return { resume, startMusic, stopMusic, setMuted, click, bonk, bling, smash, laugh, glitch };
+})();
+
+/* ------------------------------
+   Particles & Floating points
+------------------------------ */
+function spawnParticles(hole, type){
+  const box = hole.querySelector('.particles'); if (!box) return;
+  const rect = hole.getBoundingClientRect(); const centerX = rect.width/2, centerY = rect.height*0.42;
+  const count = type==='red' ? 16 : type==='confetti' ? 12 : type==='darkSmoke' ? 10 : type==='smoke' ? 10 : 12;
+
+  for (let i=0;i<count;i++){
+    const el = document.createElement('div'); el.className='p';
+    if (type==='red') el.classList.add('red','burst');
+    else if (type==='confetti') el.classList.add('confetti','burst');
+    else if (type==='darkSmoke') el.classList.add('darkSmoke','rise');
+    else if (type==='smoke') el.classList.add('smoke','rise');
+    else el.classList.add('spark','burst');
+
+    const a = Math.random()*Math.PI*2;
+    const r = (type.includes('Smoke') || type==='smoke') ? (10+Math.random()*26) : (20 + Math.random()*46);
+    const dx = Math.cos(a)*r; const dy = Math.sin(a)*r - (type.includes('Smoke') ? 15 : 0);
+    el.style.setProperty('--x0', centerX+'px');
+    el.style.setProperty('--y0', centerY+'px');
+    el.style.setProperty('--x', (centerX+dx)+'px');
+    el.style.setProperty('--y', (centerY+dy)+'px');
+    el.style.left = '0px'; el.style.top = '0px';
+    box.appendChild(el);
+    setTimeout(()=>el.remove(), 900);
+  }
+}
+function floatPoints(hole, text, positive, specialDark=false){
+  const el = document.createElement('div');
+  el.className = 'float show';
+  el.textContent = `${positive?'+':''}${text}`;
+  el.style.color = positive ? 'var(--good)' : 'var(--bad)';
+  if (specialDark) el.style.textShadow = '0 0 18px rgba(109,113,255,.85), 0 0 8px rgba(109,113,255,.55)';
+  hole.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+
+/* ------------------------------
+   Spawning & Interaction
+------------------------------ */
+function freeIndices(){
+  const busy = new Set(state.active.keys());
+  return holes.map((_,i)=>i).filter(i=>!busy.has(i));
+}
+function scheduleNextSpawn(){
+  if (!state.running) return;
+  const delay = spawnIntervalByDifficulty();
+  state.spawnTimeout = setTimeout(()=>{
+    trySpawnWave();
+    scheduleNextSpawn();
+  }, delay);
+}
+function trySpawnWave(){
+  if (!state.running) return;
+  const available = freeIndices();
+  if (available.length===0) return;
+  const canSpawn = MAX_SIMULTANEOUS - state.active.size;
+  if (canSpawn<=0) return;
+  let count = Math.random()<0.55 ? 1 : 2; // mostly 1, sometimes 2
+  count = Math.min(count, canSpawn, available.length);
+  for (let i=0;i<count;i++){
+    const idx = available.splice(Math.floor(Math.random()*available.length),1)[0];
+    spawnAt(idx);
+  }
+}
+function spawnAt(idx){
+  const hole = holes[idx];
+  const img = hole.querySelector('.dylan');
+  const aura = hole.querySelector('.aura');
+  const badge = hole.querySelector('.badge');
+
+  const v = weightedPick();
+  const isEvil = v.key==='evil';
+  const isDarkSpawn = state.darkMode;
+  const life = lifetimeByDifficulty();
+
+  // Throttle update: make high-reward spawn less after appearing
+  if (v.key==='cool') THROTTLE.cool += 1.6;
+  else if (v.key==='angry') THROTTLE.angry += 0.8;
+  else if (v.key==='normal') THROTTLE.normal += 0.3;
+  else if (v.key==='evil') THROTTLE.evil *= 0.6; // evil decays faster so it stays relevant
+
+  // Setup visuals
+  hole.classList.add('glow');
+  if (isEvil) hole.classList.add('evil');
+
+  img.src = v.idle;
+  img.alt = v.name;
+  img.classList.remove('hit','evil');
+  img.classList.add('show');
+  img.classList.toggle('dark', isDarkSpawn);
+  img.classList.toggle('evil', isEvil);
+
+  // Aura / badge to make transparent sprites obvious
+  aura.className = 'aura show ' + (isDarkSpawn ? 'dark' : (isEvil ? 'evil' : (v.key==='cool' ? 'cool' : v.key==='angry' ? 'angry' : 'neutral')));
+  if (isDarkSpawn){
+    badge.textContent = 'DARK';
+    badge.className = 'badge show dark';
+  } else if (isEvil){
+    badge.textContent = 'EVIL';
+    badge.className = 'badge show evil';
+  } else {
+    badge.textContent = '';
+    badge.className = 'badge';
+  }
+
+  const spawnObj = {
+    index: idx,
+    variant: v,
+    dark: isDarkSpawn,
+    hit: false,
+    lifeTimer: null,
+    removeTimer: null,
+    handleHit: null
+  };
+  // Click/tap
+  const onPointer = (ev)=>{
+    ev.preventDefault();
+    handleHit(spawnObj, hole, img, aura, badge);
+  };
+  spawnObj.handleHit = onPointer;
+  img.addEventListener('pointerdown', onPointer, { once:true });
+  img.style.pointerEvents = 'auto';
+
+  // Despawn timer
+  spawnObj.lifeTimer = setTimeout(()=>{
+    if (state.active.has(idx) && !spawnObj.hit){
+      despawn(idx, true);
+    }
+  }, life);
+
+  state.active.set(idx, spawnObj);
+}
+
+function despawn(idx, animateOut){
+  const hole = holes[idx];
+  const img = hole.querySelector('.dylan');
+  const aura = hole.querySelector('.aura');
+  const badge = hole.querySelector('.badge');
+  const sp = state.active.get(idx);
+  if (!sp) return;
+
+  img.style.pointerEvents = 'none';
+  if (sp.lifeTimer) clearTimeout(sp.lifeTimer);
+  if (sp.removeTimer) clearTimeout(sp.removeTimer);
+
+  if (animateOut && img.classList.contains('show')){
+    img.style.animation = 'popOut .18s ease-in forwards';
+    aura.style.animation = 'popOut .18s ease-in forwards';
+  }
+  setTimeout(()=>{
+    img.classList.remove('show','hit','dark','evil');
+    img.style.removeProperty('animation');
+    aura.className = 'aura';
+    badge.className = 'badge';
+    hole.classList.remove('glow','evil');
+  }, animateOut ? 180 : 0);
+
+  state.active.delete(idx);
+}
+
+function handleHit(spawnObj, hole, img, aura, badge){
+  if (!state.running || spawnObj.hit) return;
+  spawnObj.hit = true;
+
+  // Switch to hit frame
+  img.classList.add('hit');
+  img.src = spawnObj.variant.hit;
+
+  // Score logic
+  const v = spawnObj.variant;
+  const dark = spawnObj.dark;
+  const basePoints = dark ? DARK_POINTS[v.key] : v.points;
+  const add = basePoints;
+  const newScore = state.score + add;
+
+  // Sounds
+  if (dark){
+    AudioKit.glitch();
+    if (v.key==='evil') AudioKit.laugh(); // evil still laughs
+  }else{
+    if (v.sound==='bonk') AudioKit.bonk();
+    if (v.sound==='bling') AudioKit.bling();
+    if (v.sound==='smash') AudioKit.smash();
+    if (v.sound==='laugh') AudioKit.laugh();
+  }
+
+  // Particles
+  if (dark){
+    spawnParticles(hole, 'darkSmoke');
+  }else if (v.key==='evil'){
+    spawnParticles(hole, 'red');
+  }else if (v.key==='cool'){
+    spawnParticles(hole, 'confetti');
+  }else{
+    spawnParticles(hole, 'spark');
+  }
+
+  // Floating text
+  floatPoints(hole, `${add}`, add>0, dark);
+
+  // Update counters
+  state.score = newScore;
+  state.smacks += 1;
+  updateHUD();
+
+  // Evil Dylan special: if score < 0 => owned instantly
+  if (v.key==='evil' && state.score < 0){
+    endOwned();
+    return;
+  }
+
+  // 35% chance to trigger dark round after hitting evil (but only if not already dark)
+  if (v.key==='evil' && !state.darkMode && Math.random() < DARK_ROUND_CHANCE){
+    triggerDarkRound();
+  }
+
+  // Despawn soon after hit
+  setTimeout(()=>despawn(spawnObj.index, true), 140);
+}
+
+/* ------------------------------
+   Dark Round
+------------------------------ */
+function triggerDarkRound(){
+  state.darkMode = true;
+  ui.darkFX.classList.add('show');
+  if (state.darkTimer) clearTimeout(state.darkTimer);
+  state.darkTimer = setTimeout(()=>{
+    state.darkMode = false;
+    ui.darkFX.classList.remove('show');
+  }, DARK_ROUND_MS);
+}
+
+/* ------------------------------
+   Game Loop & Flow
+------------------------------ */
+function startGame(){
+  // Reset state
+  state.running = true;
+  state.score = 0;
+  state.smacks = 0;
+  state.timeLeft = GAME_SECONDS;
+  state.darkMode = false;
+  state.owned = false;
+  for (const k in THROTTLE) THROTTLE[k]=0;
+  if (state.spawnTimeout) clearTimeout(state.spawnTimeout);
+  if (state.tickInterval) clearInterval(state.tickInterval);
+  if (state.darkTimer) clearTimeout(state.darkTimer);
+  clearAllSpawns();
+  updateHUD();
+
+  // UI
+  ui.start.classList.remove('show');
+  ui.end.classList.remove('show');
+  ui.owned.classList.remove('show');
+
+  // Audio (user gesture already happened)
+  AudioKit.resume().then(()=>{ AudioKit.startMusic(); });
+
+  // Timers
+  const startTime = performance.now(); let lastT = startTime;
+  state.tickInterval = setInterval(()=>{
+    if (!state.running) return;
+    const now = performance.now();
+    const dt = (now - lastT)/1000;
+    lastT = now;
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0){
+      state.timeLeft = 0;
+      updateHUD();
+      endGame();
+      return;
+    }
+    updateHUD();
+  }, 90);
+
+  // Spawns
+  scheduleNextSpawn();
+  trySpawnWave();
+}
+
+function endGame(){
+  if (!state.running) return;
+  state.running = false;
+  if (state.spawnTimeout) clearTimeout(state.spawnTimeout);
+  if (state.tickInterval) clearInterval(state.tickInterval);
+  if (state.darkTimer) clearTimeout(state.darkTimer);
+  state.darkMode = false;
+  ui.darkFX.classList.remove('show');
+
+  for (const [idx] of state.active) despawn(idx, true);
+
+  ui.finalScore.textContent = state.score;
+  ui.finalSmacks.textContent = state.smacks;
+  ui.finalTime.textContent = `${(GAME_SECONDS - state.timeLeft).toFixed(1)}s`;
+  ui.endMsg.textContent = endMessage(state.score);
+
+  ui.end.classList.add('show');
+}
+
+function endOwned(){
+  if (!state.running) return;
+  state.running = false;
+  state.owned = true;
+  if (state.spawnTimeout) clearTimeout(state.spawnTimeout);
+  if (state.tickInterval) clearInterval(state.tickInterval);
+  if (state.darkTimer) clearTimeout(state.darkTimer);
+  state.darkMode = false;
+  ui.darkFX.classList.remove('show');
+
+  for (const [idx] of state.active) despawn(idx, true);
+
+  ui.ownedScore.textContent = state.score;
+  ui.ownedSmacks.textContent = state.smacks;
+
+  ui.owned.classList.add('show');
+}
+
+function endMessage(score){
+  if (score >= 100) return "Dylan Demigod 💥 Absolute domination.";
+  if (score >= 70)  return "Cool Dylan Master 😎 Style + speed = victory.";
+  if (score >= 40)  return "Anger Management Graduate 🤜 You channeled that fury!";
+  if (score >= 20)  return "Quick Hands 👍 Arcade talent detected.";
+  if (score > 0)    return "You survived the smackstorm! 🎉";
+  if (score === 0)  return "Zen Monk 🧘 Peace through non-bonking.";
+  return "Evil Dylan’s Toy 😈 He plays, you pay.";
+}
+
+/* ------------------------------
+   UI Hooks
+------------------------------ */
+document.getElementById('startBtn').addEventListener('click', ()=>{ AudioKit.click(); startGame(); });
+document.getElementById('openHelpFromStart').addEventListener('click', ()=>{ AudioKit.click(); openHelp(); });
+document.getElementById('restartBtn').addEventListener('click', ()=>{ AudioKit.click(); startGame(); });
+document.getElementById('ownedRestartBtn').addEventListener('click', ()=>{ AudioKit.click(); startGame(); });
+
+ui.helpBtn.addEventListener('click', ()=>{ AudioKit.click(); openHelp(); });
+ui.helpClose.addEventListener('click', ()=>{ AudioKit.click(); closeHelp(); });
+
+ui.muteBtn.addEventListener('click', ()=>{
+  const muted = !ui.muteBtn.classList.contains('muted');
+  ui.muteBtn.classList.toggle('muted', muted);
+  ui.muteBtn.textContent = muted ? '🔇 Audio' : '🔊 Audio';
+  AudioKit.setMuted(muted);
+});
+
+window.addEventListener('keydown', (e)=>{
+  if (e.key.toLowerCase()==='h'){ openHelp(); }
+  if (e.key==='Escape'){ closeHelp(); }
+});
+
+// Prevent context menu on long-press (mobile)
+document.addEventListener('contextmenu', (e)=>e.preventDefault());
+
+/* Help overlay control */
+function openHelp(){
+  ui.storyText.textContent = randomStory();
+  ui.help.classList.add('show');
+}
+function closeHelp(){ ui.help.classList.remove('show'); }
+
+/* ------------------------------
+   Preload sprites (optional)
+------------------------------ */
+(function preload(){
+  const paths = [];
+  VARIANTS.forEach(v=>{
+    paths.push(v.idle, v.hit);
+  });
+  paths.forEach(p=>{
+    const i = new Image(); i.src = p;
+  });
+})();
+
+</script>
+</body>
+</html>
